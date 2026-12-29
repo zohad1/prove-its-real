@@ -1,0 +1,110 @@
+@import "@fontsource-variable/besley";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource/kalam/400.css";
+@import "@fontsource/kalam/700.css";
+
+:root {
+  /* A receipt book: carbon paper, and the three sheets that it copies to. */
+  --carbon: #222a78;
+  --carbon-deep: #181e5c;
+  --white-copy: #fbfcff;
+  --pink-copy: #ffdde3;
+  --yellow-copy: #ffe27a;
+  --ink: #222a78;
+  --ink-soft: #565d9c;
+  --rule: #b9bfe6;
+  --number: #c2203a;
+  --good: #0a6b43;
+  --unclear: #8a5200;
+  --bad: #b3182f;
+  --label: "Instrument Sans Variable", system-ui, sans-serif;
+  --heading: "Besley Variable", Georgia, serif;
+  --hand: "Kalam", cursive;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--carbon);
+  color: var(--white-copy);
+  font: 1.0625rem / 1.5 var(--label);
+  -webkit-text-size-adjust: 100%;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font: 700 clamp(2.3rem, 6.2vw, 4.4rem) / 1.03 var(--heading);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h2 {
+  font: 700 1.5rem / 1.2 var(--heading);
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+main {
+  width: min(72rem, 100%);
+  margin: auto;
+  padding: 0 clamp(1rem, 4vw, 2.5rem) 5rem;
+}
+:focus-visible {
+  outline: 3px solid var(--yellow-copy);
+  outline-offset: 3px;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0.6rem 1.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--yellow-copy);
+  color: var(--carbon-deep);
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.button:active {
+  transform: translateY(2px);
+}
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.quiet {
+  background: none;
+  color: inherit;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.dark {
+  background: var(--carbon);
+  color: var(--white-copy);
+}
+.dark:focus-visible,
+.on-paper :focus-visible {
+  outline-color: var(--number);
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

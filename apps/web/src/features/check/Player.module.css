@@ -1,0 +1,39 @@
+.player {
+  margin: 0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--carbon-deep);
+}
+.player img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 70vh;
+  object-fit: contain;
+  background: #000;
+}
+.player figcaption {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  padding: 0.75rem 1rem 0.9rem;
+}
+.player button {
+  min-width: 5.5rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: var(--yellow-copy);
+  color: var(--carbon-deep);
+  font-weight: 650;
+  cursor: pointer;
+}
+.player input {
+  width: 100%;
+  min-height: 2.75rem;
+  accent-color: var(--yellow-copy);
+}
+.player span {
+  grid-column: 1 / -1;
+}

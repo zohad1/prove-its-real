@@ -1,0 +1,59 @@
+.arrow {
+  width: 100%;
+  fill: none;
+  stroke: var(--yellow-copy);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.75));
+}
+.walk {
+  animation: walk 1s ease-in-out infinite;
+}
+.bend {
+  animation: bend 1s ease-in-out infinite;
+}
+.grow {
+  animation: grow 1s ease-in-out infinite;
+}
+.shrink {
+  animation: grow 1s ease-in-out infinite reverse;
+}
+@keyframes walk {
+  from {
+    translate: -10px 0;
+    opacity: 0.35;
+  }
+  60%,
+  to {
+    translate: 6px 0;
+  }
+}
+@keyframes bend {
+  from {
+    rotate: -24deg;
+    opacity: 0.35;
+  }
+  60%,
+  to {
+    rotate: 6deg;
+  }
+}
+@keyframes grow {
+  from {
+    scale: 0.6;
+    opacity: 0.35;
+  }
+  60%,
+  to {
+    scale: 1.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walk,
+  .bend,
+  .grow,
+  .shrink {
+    animation: none;
+  }
+}

@@ -1,0 +1,36 @@
+.page {
+  display: grid;
+  gap: 1.4rem;
+  justify-items: start;
+  padding-top: clamp(1rem, 6vh, 4rem);
+  font-size: 1.15rem;
+}
+.drop {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.75rem;
+  width: min(100%, 40rem);
+  min-height: 14rem;
+  border: 2px dashed var(--rule);
+  border-radius: 1rem;
+  cursor: pointer;
+}
+.drop:has(:focus-visible) {
+  outline: 3px solid var(--yellow-copy);
+  outline-offset: 3px;
+}
+.over {
+  background: var(--carbon-deep);
+  border-color: var(--yellow-copy);
+}
+.problem {
+  padding: 0.9rem 1.1rem;
+  border-radius: 0.5rem;
+  background: var(--white-copy);
+  color: var(--bad);
+  max-width: 40rem;
+}
+.again {
+  margin-top: 2rem;
+}

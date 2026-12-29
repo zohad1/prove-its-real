@@ -1,0 +1,13 @@
+{
+  "name": "@prove/witness",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./simulate": "./src/simulate.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -1,0 +1,44 @@
+.columns {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 2.5rem clamp(2rem, 6vw, 5rem);
+  align-items: center;
+  padding-top: clamp(1rem, 6vh, 4rem);
+}
+.page {
+  display: grid;
+  gap: 1.4rem;
+  justify-items: start;
+  font-size: 1.15rem;
+  padding-top: 1rem;
+}
+.small {
+  font-size: 1rem;
+  max-width: 34rem;
+}
+.trouble {
+  padding: 0.9rem 1.1rem;
+  border-radius: 0.5rem;
+  background: var(--white-copy);
+  color: var(--bad);
+}
+.list {
+  margin: 1rem 0 1.25rem;
+}
+.tips {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+}
+@media (max-width: 52rem) {
+  .columns {
+    grid-template-columns: 1fr;
+    padding-top: 0;
+  }
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

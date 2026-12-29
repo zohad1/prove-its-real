@@ -1,0 +1,46 @@
+.slip {
+  position: relative;
+  color: var(--ink);
+  padding: clamp(1.4rem, 4vw, 2.25rem);
+  padding-top: clamp(2.2rem, 5vw, 2.75rem);
+  /* Torn off along the holes at the top. */
+  --hole: radial-gradient(circle at 50% 0, #0000 0.24rem, #000 0.27rem);
+  mask: var(--hole) 0 0 / 0.9rem 100%;
+  box-shadow: none;
+}
+.white {
+  background: var(--white-copy);
+}
+.pink {
+  background: var(--pink-copy);
+}
+.number {
+  position: absolute;
+  top: 1.3rem;
+  right: clamp(1.4rem, 4vw, 2.25rem);
+  color: var(--number);
+  font: 600 1.15rem / 1 var(--heading);
+  letter-spacing: 0.04em;
+}
+.written {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0 1rem;
+  align-items: baseline;
+  border-bottom: 1.5px solid var(--rule);
+  padding: 0.35rem 0 0.1rem;
+}
+.written dt {
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+.written dd {
+  margin: 0;
+  font: 400 1.3rem / 1.4 var(--hand);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 30rem) {
+  .written {
+    grid-template-columns: 1fr;
+  }
+}

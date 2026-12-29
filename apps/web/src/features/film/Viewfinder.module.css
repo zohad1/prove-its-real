@@ -1,0 +1,79 @@
+.finder {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  width: min(100%, 30rem, calc((100dvh - 7rem) * 0.75));
+  margin: auto;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #000;
+  color: #fff;
+}
+.view > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sign {
+  position: absolute;
+  inset: 12% 22% auto;
+}
+.words {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 4rem 1.25rem 1.1rem;
+  background: linear-gradient(#0000, rgb(0 0 0 / 0.62) 30%, rgb(0 0 0 / 0.88));
+  text-align: center;
+}
+.say {
+  font: 700 clamp(1.7rem, 7vw, 2.2rem) / 1.15 var(--heading);
+}
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dots li {
+  flex: 0 1 2.4rem;
+  height: 0.4rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.32);
+  overflow: hidden;
+}
+.dots .past,
+.now::before {
+  background: var(--yellow-copy);
+}
+.now::before {
+  content: "";
+  display: block;
+  height: 100%;
+  animation: fill 3.5s linear both;
+}
+@keyframes fill {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.stop {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 2rem;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .now::before {
+    animation: none;
+  }
+}

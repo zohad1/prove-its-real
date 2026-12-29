@@ -19,5 +19,5 @@ export const config = {
   host: process.env.HOST ?? '127.0.0.1',
   signingKey: process.env.SIGNING_KEY,
   /** Requests a minute from one address. A film needs seven. */
-  requestsPerMinute: 60,
+  requestsPerMinute: Number(process.env.REQUESTS_PER_MINUTE ?? 60),
 };

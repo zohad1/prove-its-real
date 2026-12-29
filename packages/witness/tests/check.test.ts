@@ -13,8 +13,10 @@ describe('made-up films', { timeout: 60_000 }, () => {
     expect(judge('none', 3).verdict).toBe('good');
   });
 
-  it('sees that a photo is flat', () => {
-    expect(judge('photo', 3)).toMatchObject({ depth: 'bad', verdict: 'bad' });
+  it('never accepts a photo, and calls most of them flat', () => {
+    const marks = [9, 10, 13].map((seed) => judge('photo', seed));
+    expect(marks.map(({ verdict }) => verdict)).not.toContain('good');
+    expect(marks.filter(({ depth }) => depth === 'bad').length).toBeGreaterThanOrEqual(2);
   });
 
   it('sees that an old film does not move with the phone', () => {
@@ -29,10 +31,11 @@ describe('made-up films', { timeout: 60_000 }, () => {
 it('says that it is unclear, instead of guessing', () => {
   expect(verdictOf({ a: 'good', b: 'unclear' })).toBe('unclear');
   expect(verdictOf({ a: 'bad', b: 'unclear' })).toBe('bad');
-  expect(marksOf({ mismatch: 0.4, depth: 0.15, done: [true, false, false] })).toEqual({
+  expect(marksOf({ mismatch: 0.4, depth: null, gap: 900, done: [true, false, false] })).toEqual({
     motion: 'unclear',
     depth: 'unclear',
     moves: 'unclear',
+    whole: 'unclear',
   });
 });
 

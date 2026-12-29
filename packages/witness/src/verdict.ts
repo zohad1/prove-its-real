@@ -8,9 +8,11 @@ export type Mark = 'good' | 'unclear' | 'bad';
  */
 export const LIMITS = {
   mismatch: { good: 0.25, bad: 0.5 },
-  depth: { good: 0.2, bad: 0.12 },
+  depth: { good: 0.12, bad: 0.05 },
   /** Moves that were not made. */
   missed: { good: 1, bad: 3 },
+  /** Milliseconds without a picture. A slow phone is not a crime, so this is never bad. */
+  gap: { good: 700, bad: Number.POSITIVE_INFINITY },
 };
 
 const mark = (value: number, { good, bad }: { good: number; bad: number }): Mark => {
@@ -23,12 +25,14 @@ export interface Marks {
   motion: Mark;
   depth: Mark;
   moves: Mark;
+  whole: Mark;
 }
 
-export const marksOf = ({ mismatch, depth, done }: Findings): Marks => ({
+export const marksOf = ({ mismatch, depth, done, gap }: Findings): Marks => ({
   motion: mark(mismatch, LIMITS.mismatch),
-  depth: mark(depth, LIMITS.depth),
+  depth: depth === null ? 'unclear' : mark(depth, LIMITS.depth),
   moves: mark(done.filter((one) => !one).length, LIMITS.missed),
+  whole: mark(gap, LIMITS.gap),
 });
 
 /** The worst mark decides. */

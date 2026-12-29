@@ -3,6 +3,7 @@
  *
  *     npm run measure           8 films of each kind, about two minutes
  *     npm run measure -- 40     more films
+ *     npm run measure -- 40 100 more films, of other rooms
  */
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { examine, type Findings, marksOf, verdictOf } from '../packages/witness/src/index.ts';
@@ -16,7 +17,8 @@ const TRICKS: Record<Trick, string> = {
   'old-everything': 'An old film with its own sensor values',
 };
 const FILMS = Number(process.argv[2] ?? 8);
-const WORKERS = 5;
+const FIRST = Number(process.argv[3] ?? 1);
+const WORKERS = 8;
 type Job = { trick: Trick; seed: number };
 type Row = Job & { findings: Findings; time: number };
 
@@ -35,13 +37,13 @@ function report(rows: readonly Row[]) {
     const verdicts = mine.map((findings) => verdictOf({ ...marksOf(findings) }));
     const count = (verdict: string) => verdicts.filter((one) => one === verdict).length;
     console.log(
-      `| ${name} | ${count('good')} | ${count('unclear')} | ${count('bad')} | ${spread(mine.map(({ mismatch }) => mismatch))} | ${spread(mine.map(({ depth }) => depth))} | ${spread(mine.map(({ done }) => done.filter(Boolean).length))} |`,
+      `| ${name} | ${count('good')} | ${count('unclear')} | ${count('bad')} | ${spread(mine.map(({ mismatch }) => mismatch))} | ${spread(mine.flatMap(({ depth }) => depth ?? []))} | ${spread(mine.map(({ done }) => done.filter(Boolean).length))} |`,
     );
   }
 }
 
 if (isMainThread) {
-  const jobs = Array.from({ length: FILMS }, (_, i) => i + 1).flatMap((seed) =>
+  const jobs = Array.from({ length: FILMS }, (_, i) => i + FIRST).flatMap((seed) =>
     (Object.keys(TRICKS) as Trick[]).map((trick) => ({ trick, seed })),
   );
   const rows: Row[] = [];

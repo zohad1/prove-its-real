@@ -93,6 +93,7 @@ function print(dice: Dice, side: number): Picture {
 function room(dice: Dice): Sheet[] {
   const far = between(dice, 1.8, 3.4);
   const low = between(dice, 0.25, 0.45);
+  const things: Vector[] = [];
   const sheets: Sheet[] = [
     { corner: [-3.4, -2.6, far], across: [6.8, 0, 0], down: [0, 4.6, 0], print: print(dice, 512) },
     {
@@ -109,6 +110,7 @@ function room(dice: Dice): Sheet[] {
     const along: Vector = [Math.cos(angle) * w, 0, Math.sin(angle) * w];
     const deep: Vector = [-Math.sin(angle) * d, 0, Math.cos(angle) * d];
     const up: Vector = [0, -h, 0];
+    things.push(add(middle, [0, -h / 2, 0]));
     const start = minus(middle, [(along[0] + deep[0]) / 2, 0, (along[2] + deep[2]) / 2]);
     const top = add(start, up);
     const side = () => print(dice, 128);
@@ -121,7 +123,17 @@ function room(dice: Dice): Sheet[] {
       { corner: top, across: along, down: deep, print: side() },
     );
   }
-  return sheets;
+  // Somebody who films a thing points the phone at it, more or less.
+  const [x, y, z] = things[0] as Vector;
+  const yaw = -Math.atan2(x, z) + 0.05 * normal(dice);
+  const pitch = Math.atan2(y, Math.hypot(x, z)) + 0.05 * normal(dice);
+  const aim = join(around([pitch, 0, 0]), around([0, yaw, 0]));
+  return sheets.map(({ corner, across, down, print: printed }) => ({
+    corner: turned(aim, corner),
+    across: turned(aim, across),
+    down: turned(aim, down),
+    print: printed,
+  }));
 }
 
 interface Pose {
@@ -130,8 +142,13 @@ interface Pose {
 }
 
 /** The part of a line in which a sheet can be seen. All of it, if a corner is behind the camera. */
-function reachOf(o: Vector, u: Vector, v: Vector, lens: number, line: number): [number, number] {
-  let [left, right, top, bottom] = [WIDTH, 0, HEIGHT, 0];
+function reachOf(
+  [o, u, v]: readonly [Vector, Vector, Vector],
+  lens: number,
+  line: number,
+  { width, height }: Picture,
+): [number, number] {
+  let [left, right, top, bottom] = [width, 0, height, 0];
   for (const [i, j] of [
     [0, 0],
     [1, 0],
@@ -139,37 +156,43 @@ function reachOf(o: Vector, u: Vector, v: Vector, lens: number, line: number): [
     [1, 1],
   ] as const) {
     const z = o[2] + i * u[2] + j * v[2];
-    if (z < 0.05) return [0, WIDTH];
-    const x = ((o[0] + i * u[0] + j * v[0]) / z) * lens + WIDTH / 2;
-    const y = ((o[1] + i * u[1] + j * v[1]) / z) * lens + HEIGHT / 2;
+    if (z < 0.05) return [0, width];
+    const x = ((o[0] + i * u[0] + j * v[0]) / z) * lens + width / 2;
+    const y = ((o[1] + i * u[1] + j * v[1]) / z) * lens + height / 2;
     left = Math.min(left, x);
     right = Math.max(right, x);
     top = Math.min(top, y);
     bottom = Math.max(bottom, y);
   }
   if (line < top - 1 || line > bottom + 1) return [0, 0];
-  return [Math.max(0, Math.floor(left)), Math.min(WIDTH, Math.ceil(right) + 1)];
+  return [Math.max(0, Math.floor(left)), Math.min(width, Math.ceil(right) + 1)];
 }
 
 /** What a camera sees. Every line of the picture has its own moment, as in a phone. */
-function shoot(sheets: readonly Sheet[], poseAt: (line: number) => Pose, lens: number): Picture {
-  const picture = emptyPicture(WIDTH, HEIGHT);
+function shoot(
+  sheets: readonly Sheet[],
+  poseAt: (line: number) => Pose,
+  lens: number,
+  sharp = 1,
+): Picture {
+  const [width, height] = [WIDTH * sharp, HEIGHT * sharp];
+  const picture = emptyPicture(width, height);
   picture.data.fill(110);
-  const near = new Float32Array(WIDTH);
-  for (let y = 0; y < HEIGHT; y++) {
-    const { turn, place } = poseAt(y / HEIGHT - 0.5);
+  const near = new Float32Array(width);
+  for (let y = 0; y < height; y++) {
+    const { turn, place } = poseAt(y / height - 0.5);
     const back: Rotation = [
       [turn[0][0], turn[1][0], turn[2][0]],
       [turn[0][1], turn[1][1], turn[2][1]],
       [turn[0][2], turn[1][2], turn[2][2]],
     ];
     near.fill(0);
-    const ray: Vector = [-WIDTH / 2 / lens, (y - HEIGHT / 2) / lens, 1];
+    const ray: Vector = [-width / 2 / lens, (y - height / 2) / lens, 1];
     for (const { corner, across, down, print } of sheets) {
       const o = turned(back, minus(corner, place));
       const u = turned(back, across);
       const v = turned(back, down);
-      const [start, end] = reachOf(o, u, v, lens, y);
+      const [start, end] = reachOf([o, u, v], lens, y, picture);
       if (start >= end) continue;
       const [n, a, b] = [cross(u, v), cross(v, o), cross(o, u)];
       const deep = dot(o, n);
@@ -190,7 +213,7 @@ function shoot(sheets: readonly Sheet[], poseAt: (line: number) => Pose, lens: n
         const [c, d] = [px - i, py - j];
         const at = j * side + i;
         const { data } = print;
-        picture.data[y * WIDTH + x] =
+        picture.data[y * width + x] =
           ((data[at] as number) * (1 - c) + (data[at + 1] as number) * c) * (1 - d) +
           ((data[at + side] as number) * (1 - c) + (data[at + side + 1] as number) * c) * d;
       }
@@ -202,24 +225,31 @@ function shoot(sheets: readonly Sheet[], poseAt: (line: number) => Pose, lens: n
 /** Yaw, pitch, roll, and the place. */
 type Six = [number, number, number, number, number, number];
 
-interface Walk {
-  steps: Step[];
-  at: (time: number) => Six;
-  /** Seconds. */
-  length: number;
-}
-
 const smooth = (part: number) => {
   const t = Math.min(1, Math.max(0, part));
   return t * t * (3 - 2 * t);
 };
 
 /** Somebody who hears a move, needs a moment, and makes it, with hands that are never still. */
-function walk(dice: Dice, moves: readonly Move[]): Walk {
-  const parts: { from: number; time: number; by: Six }[] = [];
-  const steps: Step[] = [];
-  let now = 0.4;
-  for (const move of moves) {
+class Hand {
+  readonly #dice: Dice;
+  readonly #shakes: { size: number; speed: number; start: number }[][];
+  readonly #parts: { from: number; time: number; by: Six }[] = [];
+
+  constructor(dice: Dice) {
+    this.#dice = dice;
+    this.#shakes = [0.006, 0.006, 0.005, 0.004, 0.004, 0.004].map((size) =>
+      [0.7, 1.9, 4.3, 7.1].map((speed) => ({
+        size: (size * between(dice, 0.6, 1.4)) / Math.sqrt(speed),
+        speed: speed * between(dice, 0.8, 1.2) * 2 * Math.PI,
+        start: dice() * 6.3,
+      })),
+    );
+  }
+
+  /** `now` is in seconds, like all times here. */
+  ask(move: Move, now: number) {
+    const dice = this.#dice;
     const by: Six = [0, 0, 0, 0, 0, 0];
     const sign = ['turn-right', 'tilt-down', 'step-right', 'closer'].includes(move) ? 1 : -1;
     switch (kindOf(move)) {
@@ -239,29 +269,20 @@ function walk(dice: Dice, moves: readonly Move[]): Walk {
       default:
         by[5] = sign * between(dice, 0.12, 0.28);
     }
-    const wait = between(dice, 0.35, 0.9);
-    const time = between(dice, 0.8, 1.5);
-    parts.push({ from: now + wait, time, by });
-    const end = now + 2.8;
-    steps.push({ move, from: now * 1000, to: end * 1000 });
-    now = end;
+    const from = now + between(dice, 0.35, 0.9);
+    this.#parts.push({ from, time: between(dice, 0.8, 1.5), by });
   }
-  const shakes = [0.006, 0.006, 0.005, 0.004, 0.004, 0.004].map((size) =>
-    [0.7, 1.9, 4.3, 7.1].map((speed) => ({
-      size: (size * between(dice, 0.6, 1.4)) / Math.sqrt(speed),
-      speed: speed * between(dice, 0.8, 1.2) * 2 * Math.PI,
-      start: dice() * 6.3,
-    })),
-  );
-  const at = (time: number): Six =>
-    shakes.map((waves, axis) => {
+
+  at(time: number): Six {
+    return this.#shakes.map((waves, axis) => {
       let value = 0;
       for (const { size, speed, start } of waves) value += size * Math.sin(speed * time + start);
-      for (const { from, time: takes, by } of parts)
+      for (const { from, time: takes, by } of this.#parts) {
         value += (by[axis] as number) * smooth((time - from) / takes);
+      }
       return value;
     }) as Six;
-  return { steps, at, length: now + 0.3 };
+  }
 }
 
 const poseOf = ([yaw, pitch, roll, x, y, z]: Six): Pose => ({
@@ -275,52 +296,9 @@ const flip = (r: Rotation): Rotation => [
   [r[0][2], r[1][2], r[2][2]],
 ];
 
-/** What the sensor says, with its noise, its constant error, and a clock that is a little off. */
-function sensor(dice: Dice, { at, length }: Walk): Motion[] {
-  const wrong = [0, 1, 2].map(() => 0.01 * normal(dice));
-  const late = between(dice, -0.06, 0.06);
-  return Array.from({ length: Math.floor(length * SENSOR) }, (_, i) => {
-    const time = i / SENSOR;
-    const change = join(flip(poseOf(at(time)).turn), poseOf(at(time + 1 / SENSOR)).turn);
-    const speed: Vector = [
-      ((change[2][1] - change[1][2]) / 2) * SENSOR,
-      ((change[0][2] - change[2][0]) / 2) * SENSOR,
-      ((change[1][0] - change[0][1]) / 2) * SENSOR,
-    ];
-    return {
-      at: (time + late) * 1000,
-      turn: speed.map(
-        (one, axis) => one + (wrong[axis] as number) + 0.02 * normal(dice),
-      ) as unknown as Vector,
-    };
-  });
-}
-
-function record(
-  dice: Dice,
-  path: Walk,
-  sheetsAt: (time: number) => readonly Sheet[],
-  lens: number,
-): Frame[] {
-  let bright = 0;
-  return Array.from({ length: Math.floor(path.length * RATE) }, (_, i) => {
-    const time = i / RATE;
-    const picture = shoot(sheetsAt(time), (line) => poseOf(path.at(time + line * SHUTTER)), lens);
-    bright = 0.9 * bright + 0.006 * normal(dice);
-    for (let k = 0; k < picture.data.length; k++) {
-      const noise = 6 * (dice() + dice() - 1);
-      picture.data[k] = Math.min(
-        255,
-        Math.max(0, (picture.data[k] as number) * (1 + bright) + noise),
-      );
-    }
-    return { at: time * 1000, picture };
-  });
-}
-
 /** A picture on a sheet that fills the view, as somebody would hold it to cheat. */
 function screen({ width, height, data }: Picture): Sheet[] {
-  const side = 512;
+  const side = Math.max(512, height);
   const large = emptyPicture(side, side);
   for (let y = 0; y < side; y++) {
     for (let x = 0; x < side; x++) {
@@ -336,43 +314,113 @@ function screen({ width, height, data }: Picture): Sheet[] {
   return [{ corner: [-0.9, -1.2, 0.55], across: [1.8, 0, 0], down: [0, 2.4, 0], print: large }];
 }
 
-export function movesOf(dice: Dice): Move[] {
+/** Seconds that somebody has for a move. */
+const MOVE = 2.8;
+
+function movesOf(dice: Dice): Move[] {
   const moves: Move[] = [];
   while (moves.length < LENGTH) moves.push(nextMove(moves, dice));
   return moves;
 }
 
+/** A phone that does not exist, in the hand of somebody honest, or not. Times are in seconds. */
+export class PretendPhone {
+  readonly #trick: Trick;
+  readonly #dice: Dice;
+  readonly #sheets: Sheet[];
+  readonly #lens: number;
+  readonly #live: Hand;
+  /** Who made the old film, for the tricks with one. */
+  readonly #old: Hand;
+  readonly #photo: Sheet[] | null;
+  /** The sensor is never exact, and its clock is a little off. */
+  readonly #drift: Vector;
+  readonly #late: number;
+
+  constructor(trick: Trick, seed: number) {
+    const dice = diceOf(seed);
+    this.#trick = trick;
+    this.#dice = dice;
+    this.#sheets = room(dice);
+    this.#lens = between(dice, 0.95, 1.35) * WIDTH;
+    this.#live = new Hand(dice);
+    this.#old = new Hand(dice);
+    for (const [i, move] of movesOf(dice).entries()) this.#old.ask(move, 0.4 + i * MOVE);
+    const middle: Pose = { turn: STILL, place: [0, 0, 0] };
+    this.#photo =
+      trick === 'photo' ? screen(shoot(this.#sheets, () => middle, this.#lens * 3, 3)) : null;
+    this.#drift = [0, 1, 2].map(() => 0.01 * normal(dice)) as unknown as Vector;
+    this.#late = between(dice, -0.06, 0.06);
+  }
+
+  /** The person at the phone sees a move on the screen. */
+  ask(move: Move, now: number) {
+    this.#live.ask(move, now);
+  }
+
+  picture(time: number): Picture {
+    const film = (hand: Hand, sheets: readonly Sheet[]) =>
+      this.#grain(
+        shoot(sheets, (line) => poseOf(hand.at(time + line * SHUTTER)), this.#lens),
+        time,
+      );
+    switch (this.#trick) {
+      case 'none':
+        return film(this.#live, this.#sheets);
+      case 'photo':
+        return film(this.#live, this.#photo ?? []);
+      case 'film-on-screen':
+        return film(this.#live, screen(film(this.#old, this.#sheets)));
+      default:
+        return film(this.#old, this.#sheets);
+    }
+  }
+
+  /** What the sensor says between two moments. */
+  motion(from: number, to: number): Motion[] {
+    const hand = this.#trick === 'old-everything' ? this.#old : this.#live;
+    const values: Motion[] = [];
+    for (let i = Math.ceil(from * SENSOR); i < to * SENSOR; i++) {
+      const time = i / SENSOR;
+      const change = join(
+        flip(poseOf(hand.at(time)).turn),
+        poseOf(hand.at(time + 1 / SENSOR)).turn,
+      );
+      const speed: Vector = [
+        ((change[2][1] - change[1][2]) / 2) * SENSOR,
+        ((change[0][2] - change[2][0]) / 2) * SENSOR,
+        ((change[1][0] - change[0][1]) / 2) * SENSOR,
+      ];
+      const turn = speed.map(
+        (one, axis) => one + (this.#drift[axis] as number) + 0.02 * normal(this.#dice),
+      ) as unknown as Vector;
+      values.push({ at: (time + this.#late) * 1000, turn });
+    }
+    return values;
+  }
+
+  /** Noise, and a brightness that is never quite the same. */
+  #grain(picture: Picture, time: number): Picture {
+    const bright = 1 + 0.015 * Math.sin(time * 3.1) + 0.006 * normal(this.#dice);
+    for (let k = 0; k < picture.data.length; k++) {
+      const noise = 6 * (this.#dice() + this.#dice() - 1);
+      picture.data[k] = Math.min(255, Math.max(0, (picture.data[k] as number) * bright + noise));
+    }
+    return picture;
+  }
+}
+
+/** A whole film, from the first move to the last. */
 export function simulate(trick: Trick, seed: number): Film {
-  const dice = diceOf(seed);
-  const sheets = room(dice);
-  const lens = between(dice, 0.95, 1.35) * WIDTH;
-  const live = walk(dice, movesOf(dice));
-  if (trick === 'none') {
-    return {
-      steps: live.steps,
-      frames: record(dice, live, () => sheets, lens),
-      motion: sensor(dice, live),
-    };
-  }
-  if (trick === 'photo') {
-    const photo = screen(shoot(sheets, () => ({ turn: STILL, place: [0, 0, 0] }), lens));
-    return {
-      steps: live.steps,
-      frames: record(dice, live, () => photo, lens),
-      motion: sensor(dice, live),
-    };
-  }
-  const old = walk(dice, movesOf(dice));
-  const film = record(dice, old, () => sheets, lens);
-  if (trick === 'old-everything')
-    return { steps: live.steps, frames: film, motion: sensor(dice, old) };
-  if (trick === 'old-film') return { steps: live.steps, frames: film, motion: sensor(dice, live) };
-  const shown = new Map<number, Sheet[]>();
-  const at = (time: number) => {
-    const i = Math.min(film.length - 1, Math.floor(time * RATE));
-    const sheet = shown.get(i) ?? screen((film[i] as Frame).picture);
-    shown.set(i, sheet);
-    return sheet;
-  };
-  return { steps: live.steps, frames: record(dice, live, at, lens), motion: sensor(dice, live) };
+  const phone = new PretendPhone(trick, seed);
+  const steps = movesOf(diceOf(seed + 5e5)).map((move, i): Step => {
+    const now = 0.4 + i * MOVE;
+    phone.ask(move, now);
+    return { move, from: now * 1000, to: (now + MOVE) * 1000 };
+  });
+  const length = 0.7 + steps.length * MOVE;
+  const frames = Array.from({ length: Math.floor(length * RATE) }, (_, i): Frame => {
+    return { at: (i / RATE) * 1000, picture: phone.picture(i / RATE) };
+  });
+  return { steps, frames, motion: phone.motion(0, length) };
 }

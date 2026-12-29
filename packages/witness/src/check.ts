@@ -32,8 +32,13 @@ export interface Film {
 export interface Findings {
   /** Difference between the movement in the picture and in the sensor. 0 is none, 1 is no relation. */
   mismatch: number;
-  /** Share of points that do not move like a flat thing, in the moments with the most of them. */
-  depth: number;
+  /**
+   * Share of points that do not move like a flat thing while somebody steps aside. Null if there was
+   * too little to see.
+   */
+  depth: number | null;
+  /** The longest time without a picture, in milliseconds. */
+  gap: number;
   /** For each step, whether the move was made. */
   done: boolean[];
 }
@@ -85,11 +90,15 @@ function dice(seed: number) {
   };
 }
 
-/** Pictures over which a point is followed to see depth. About a second. */
-const FAR = 12;
+/** Pictures over which a point is followed to see depth. A little less than a second. */
+const FAR = 9;
+/** With fewer points than this, a few wrong ones look like depth. */
+const POINTS = 30;
 /** A point has to move so far to say something, and to be so far from its place on a flat thing. */
-const MOVED = 0.022;
+const MOVED = 0.033;
 const OFF = 0.014;
+/** After such a way, it is time to look, before the points leave the picture. */
+const FAST = 0.12;
 
 type Levels = readonly Picture[][];
 
@@ -109,15 +118,19 @@ function flowsOf(frames: readonly Frame[], levels: Levels): Flow[] {
   });
 }
 
-/** Follows points over many pictures. */
-function followFrom(frames: readonly Frame[], levels: Levels, first: number): Pair[] {
-  let pairs: Pair[] = corners((frames[first] as Frame).picture).map((from) => ({ from, to: from }));
-  for (let i = first; i < first + FAR; i++) {
-    const start = new Map(pairs.map(({ from, to }) => [to, from]));
-    pairs = track(levels[i] as Picture[], levels[i + 1] as Picture[], [...start.keys()]).map(
-      ({ from, to }) => ({ from: start.get(from) as Pair['from'], to }),
+const movedBy = (pairs: readonly Pair[]) =>
+  median(pairs.map(({ from, to }) => Math.hypot(to.x - from.x, to.y - from.y)));
+
+/** Follows points over some pictures, until they have moved far enough, or are about to leave. */
+function followFrom(levels: Levels, first: number, last: number, width: number): Pair[] {
+  const start = corners((levels[first] as Picture[])[0] as Picture);
+  let pairs: Pair[] = start.map((from) => ({ from, to: from }));
+  for (let i = first; i < Math.min(first + FAR, last); i++) {
+    const origin = new Map(pairs.map(({ from, to }) => [to, from]));
+    pairs = track(levels[i] as Picture[], levels[i + 1] as Picture[], [...origin.keys()]).map(
+      ({ from, to }) => ({ from: origin.get(from) as Pair['from'], to }),
     );
-    if (pairs.length < 20) return [];
+    if (pairs.length < POINTS || movedBy(pairs) > FAST * width) break;
   }
   return pairs;
 }
@@ -126,21 +139,24 @@ function followFrom(frames: readonly Frame[], levels: Levels, first: number): Pa
  * When somebody steps aside, near things move further than far ones. On a photo or a screen all
  * points move like one flat thing. Other movements show much less of it, so they are not used.
  */
-function depthOf(film: Film, levels: Levels, width: number): number {
+function depthOf(film: Film, levels: Levels, width: number): number | null {
   const random = dice(11);
-  const shares: number[] = [];
+  const steps: number[] = [];
   for (const { move, from, to } of film.steps) {
     if (kindOf(move) !== 'step') continue;
+    const shares: number[] = [];
     const first = film.frames.findIndex(({ at }) => at >= from);
-    for (let i = first; film.frames[i + FAR] && (film.frames[i + FAR] as Frame).at <= to; i += 4) {
-      const pairs = followFrom(film.frames, levels, i);
-      const moved = median(
-        pairs.map((pair) => Math.hypot(pair.to.x - pair.from.x, pair.to.y - pair.from.y)),
-      );
-      if (moved > MOVED * width) shares.push(offPlane(pairs, OFF * width, random));
+    const last = film.frames.findLastIndex(({ at }) => at <= to);
+    for (let i = first; i + 3 < last; i += 3) {
+      const pairs = followFrom(levels, i, last, width);
+      if (pairs.length >= POINTS && movedBy(pairs) > MOVED * width) {
+        shares.push(offPlane(pairs, OFF * width, random));
+      }
     }
+    if (shares.length >= 2) steps.push(quantile(shares, 0.8));
   }
-  return quantile(shares, 0.8);
+  // The average, because by chance one step can look deep on a photo, but hardly all of them.
+  return steps.length ? steps.reduce((all, one) => all + one, 0) / steps.length : null;
 }
 
 interface Shift {
@@ -169,7 +185,7 @@ function shiftBetween(motion: readonly Motion[], from: number, to: number): Shif
 }
 
 /** Focal length of the cameras in phones, in parts of the width of an upright picture. */
-const LENS = { least: 0.75, usual: 1.1, most: 1.65 };
+const LENS = { least: 0.75, usual: 1.1, most: 1.9 };
 /** The clocks of camera and sensor differ by up to this, in milliseconds. */
 const LATE = 200;
 /** Pictures that are compared together. The noise of a single one is too large. */
@@ -285,6 +301,7 @@ export function examine(film: Film): Findings {
   return {
     mismatch: best.mismatch,
     depth: depthOf(film, levels, width),
+    gap: Math.max(0, ...flows.map(({ span }) => span)),
     done: film.steps.map((step) => wasDone(step, flows, film, best, width)),
   };
 }

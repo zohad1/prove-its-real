@@ -1,0 +1,59 @@
+.page {
+  display: grid;
+  gap: 1.4rem;
+  padding-top: clamp(1rem, 6vh, 4rem);
+  font-size: 1.15rem;
+}
+.page p {
+  max-width: 44rem;
+}
+.people {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+}
+.people button {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 1.3rem 1.4rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: var(--white-copy);
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+.people li:nth-child(2) button {
+  background: var(--pink-copy);
+}
+.people li:nth-child(3) button {
+  background: var(--yellow-copy);
+}
+.people li:nth-child(4) button {
+  background: #cfe6ff;
+}
+.people strong {
+  font: 700 1.45rem / 1.2 var(--heading);
+}
+.people button:hover {
+  translate: 0 -2px;
+}
+.result {
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  margin-bottom: 1.5rem;
+}
+.again {
+  margin-top: 2rem;
+}
+.problem {
+  padding: 0.9rem 1.1rem;
+  border-radius: 0.5rem;
+  background: var(--white-copy);
+  color: var(--bad);
+}

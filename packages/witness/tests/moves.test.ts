@@ -17,6 +17,17 @@ it('always asks for two steps, a turn, a tilt, and to go closer or back', () => 
   }
 });
 
+it('never asks twice for the same direction, so that the thing stays in the picture', () => {
+  const dice = diceOf(3);
+  for (let i = 0; i < 3000; i++) {
+    const moves = film(dice);
+    for (const kind of ['turn', 'tilt', 'step', 'near']) {
+      const some = moves.filter((move) => kindOf(move) === kind);
+      for (const [k, move] of some.entries()) expect(move).not.toBe(some[k - 1]);
+    }
+  }
+});
+
 it('rarely asks for the same moves again', () => {
   const dice = diceOf(2);
   const seen = new Set(Array.from({ length: 3000 }, () => film(dice).join(' ')));

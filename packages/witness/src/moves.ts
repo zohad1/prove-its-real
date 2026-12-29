@@ -40,12 +40,16 @@ export function nextMove(before: readonly Move[], random: () => number): Move {
     if (at >= 0) missing.splice(at, 1);
   }
   const last = before.at(-1);
+  // Twice to the left, and the thing is not in the picture any more.
+  const again = (move: Move) => before.findLast((one) => kindOf(one) === kindOf(move)) === move;
   const free = LENGTH - before.length > missing.length;
   const fitting = MOVES.filter((move) => {
     // Two moves of one kind after each other are hard to tell apart, for people and in the film.
-    if (last && kindOf(move) === kindOf(last)) return false;
+    if ((last && kindOf(move) === kindOf(last)) || again(move)) return false;
     return free || missing.includes(kindOf(move));
   });
-  const choice = fitting.length ? fitting : MOVES.filter((move) => missing.includes(kindOf(move)));
+  const choice = fitting.length
+    ? fitting
+    : MOVES.filter((move) => missing.includes(kindOf(move)) && !again(move));
   return choice[Math.floor(random() * choice.length)] as Move;
 }

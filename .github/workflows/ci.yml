@@ -30,9 +30,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # Nothing to open in a browser before the website is there.
       - run: npm ci
+        if: hashFiles('apps/web/package.json') != ''
       - run: npm run build
+        if: hashFiles('apps/web/package.json') != ''
       - run: npm run test:e2e
+        if: hashFiles('apps/web/package.json') != ''
       - uses: actions/upload-artifact@v5
         if: failure()
         with:

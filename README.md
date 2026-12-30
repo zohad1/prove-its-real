@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/zohad1/prove-its-real/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zohad1/prove-its-real/actions/workflows/ci.yml)
 
+**Try it: [prove-its-real.vercel.app](https://prove-its-real.vercel.app)**
+
 **See it live before you pay for it.** Somebody sells a phone, rents out a flat, or reports a damaged car, and sends a photo. It can be old, stolen, or made by AI. Send them a link instead. They film the thing for half a minute, and make small moves that nobody could know before. Your phone then checks that the film is live.
 
 ![Asking for a film](docs/images/ask.webp)
